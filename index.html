@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111827" />
+  <title>Money Journal</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #111827;
+      --primary-text: #ffffff;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --sidebar: #f0f1f4;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #f8fafc;
+      --primary-text: #0f172a;
+      --sidebar: #0b1220;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    .app { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 240px; background: var(--sidebar); border-right: 1px solid var(--border);
+      padding: 20px 14px; display: flex; flex-direction: column; justify-content: space-between;
+      position: sticky; top: 0; height: 100vh;
+    }
+    .brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; padding: 0 8px 18px; }
+    .nav-btn {
+      width: 100%; text-align: left; background: transparent; border: none; color: var(--text);
+      padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 500;
+      cursor: pointer; display: flex; align-items: center; gap: 10px; margin-bottom: 4px;
+    }
+    .nav-btn:hover { background: var(--border); }
+    .nav-btn.active { background: var(--card); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .main { flex: 1; padding: 20px; max-width: 960px; margin: 0 auto; width: 100%; padding-bottom: 90px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .header h1 { font-size: 22px; font-weight: 700; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; margin-bottom: 14px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .big-num { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+    .sub-num { font-size: 16px; font-weight: 600; }
+    .bar-bg { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.3s; }
+    .bar-fill.danger { background: var(--danger); }
+    .quick-box {
+      display: flex; gap: 8px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 8px 6px 16px; margin: 14px 0; align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .quick-box input {
+      flex: 1; border: none; background: transparent; color: var(--text); font-size: 14px; outline: none;
+    }
+    .btn {
+      background: var(--primary); color: var(--primary-text); border: none;
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn.secondary { background: var(--border); color: var(--text); }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .chip {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+    }
+    .tx-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .tx-row:last-child { border-bottom: none; }
+    .tx-title { font-weight: 600; font-size: 14px; }
+    .tx-meta { font-size: 12px; color: var(--muted); }
+    .amt-out { color: var(--danger); font-weight: 700; font-size: 14px; }
+    .amt-in { color: var(--accent); font-weight: 700; font-size: 14px; }
+    .mobile-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--card); border-top: 1px solid var(--border);
+      justify-content: space-around; padding: 8px 4px; z-index: 50;
+    }
+    .mobile-nav button {
+      background: none; border: none; color: var(--muted); font-size: 11px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+    }
+    .mobile-nav button.active { color: var(--text); font-weight: 700; }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .mobile-nav { display: flex; }
+      .main { padding: 14px; padding-bottom: 84px; }
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; width: 100%; max-width: 400px;
+    }
+    .modal h3 { margin-bottom: 12px; font-size: 17px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%; padding: 9px 11px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px;
+    }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div>
+      <div class="brand">✳ Money Journal</div>
+      <button class="nav-btn active" onclick="goTab('home')">Home</button>
+      <button class="nav-btn" onclick="goTab('transaksi')">Transaksi</button>
+      <button class="nav-btn" onclick="goTab('budget')">Budget</button>
+      <button class="nav-btn" onclick="goTab('tabungan')">Tabungan & Dana Paten</button>
+      <button class="nav-btn" onclick="goTab('rekening')">Rekening</button>
+      <button class="nav-btn" onclick="goTab('pengaturan')">Pengaturan</button>
+    </div>
+    <div>
+      <button class="nav-btn" onclick="toggleTheme()">Mode Gelap / Terang</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- HOME -->
+    <section id="tab-home">
+      <div class="header">
+        <h1>Home</h1>
+        <button class="btn secondary btn-sm" onclick="toggleTheme()">Tema</button>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="label">Total Saldo (Rekening + Dana Paten)</div>
+          <div class="big-num" id="home-total-saldo">Rp 0</div>
+          <div class="tx-meta" id="home-breakdown" style="margin-top:6px;">Harian: Rp 0 • Dana Paten: Rp 0</div>
+        </div>
+        <div class="card">
+          <div class="row-between">
+            <span class="label">Sisa Budget Harian</span>
+            <span class="label" id="home-budget-pct">0%</span>
+          </div>
+          <div class="sub-num" id="home-budget-sisa">Rp 0 / Rp 0</div>
+          <div class="bar-bg"><div class="bar-fill" id="home-budget-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="quick-box">
+        <input id="quick-input" type="text" placeholder='Ketik cepat: "kopi 18rb", "makan 25rb", "gaji 3,5jt"...' onkeydown="if(event.key==='Enter') handleQuickAdd()" />
+        <button class="btn" onclick="handleQuickAdd()">Catat</button>
+      </div>
+      <div class="chips">
+        <button class="chip" onclick="fillQuick('kopi 18rb')">+ kopi 18rb</button>
+        <button class="chip" onclick="fillQuick('makan siang 25rb')">+ makan siang 25rb</button>
+        <button class="chip" onclick="fillQuick('bensin 20rb')">+ bensin 20rb</button>
+        <button class="chip" onclick="fillQuick('jajan 10rb')">+ jajan 10rb</button>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3>Transaksi Terakhir</h3>
+          <button class="btn secondary btn-sm" onclick="goTab('transaksi')">Lihat Semua</button>
+        </div>
+        <div id="home-tx-list"></div>
+      </div>
+    </section>
+
+    <!-- TRANSAKSI -->
+    <section id="tab-transaksi" class="hidden">
+      <div class="header">
+        <h1>Transaksi</h1>
+        <button class="btn btn-sm" onclick="exportCSV()">Ekspor CSV</button>
+      </div>
+      <div class="card" id="all-tx-list"></div>
+    </section>
+
+    <!-- BUDGET -->
+    <section id="tab-budget" class="hidden">
+      <div class="header"><h1>Budget Harian & Bulanan</h1></div>
+      <div class="card">
+        <div class="field">
+          <label>Batas Budget Harian (Rp)</label>
+          <input id="input-budget-harian" type="number" min="0" />
+        </div>
+        <div class="field">
+          <label>Batas Budget Bulanan (Rp)</label>
+          <input id="input-budget-bulanan" type="number" min="0" />
+        </div>
+        <button class="btn" onclick="saveBudget()">Simpan Budget</button>
+      </div>
+    </section>
+
+    <!-- TABUNGAN & DANA PATEN -->
+    <section id="tab-tabungan" class="hidden">
+      <div class="header">
+        <h1>Tabungan & Dana Paten</h1>
+        <button class="btn btn-sm" onclick="openAddSaving()">+ Tambah</button>
+      </div>
+      <p class="tx-meta" style="margin-bottom:12px;">Dana Paten terkunci dari pengeluaran harian (makan/jajan/bensin), tapi bisa kamu edit manual kapan aja.</p>
+      <div id="saving-list"></div>
+    </section>
+
+    <!-- REKENING -->
+    <section id="tab-rekening" class="hidden">
+      <div class="header">
+        <h1>Rekening</h1>
+        <button class="btn btn-sm" onclick="openAddAccount()">+ Tambah</button>
+      </div>
+      <div id="account-list"></div>
+    </section>
+
+    <!-- PENGATURAN -->
+    <section id="tab-pengaturan" class="hidden">
+      <div class="header"><h1>Pengaturan</h1></div>
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Data & Backup</h3>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn secondary" onclick="exportJSON()">Backup JSON</button>
+          <button class="btn danger" onclick="resetAll()">Reset Semua ke Rp 0</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MOBILE NAV -->
+<nav class="mobile-nav">
+  <button class="active" onclick="goTab('home')">Home</button>
+  <button onclick="goTab('transaksi')">Transaksi</button>
+  <button onclick="goTab('budget')">Budget</button>
+  <button onclick="goTab('tabungan')">Tabungan</button>
+  <button onclick="goTab('rekening')">Rekening</button>
+</nav>
+
+<!-- MODAL EDIT TABUNGAN / DANA PATEN -->
+<div class="modal-backdrop" id="modal-saving">
+  <div class="modal">
+    <h3 id="modal-saving-title">Edit Dana Paten</h3>
+    <input type="hidden" id="edit-saving-id" />
+    <div class="field"><label>Nama Pos</label><input id="edit-saving-name" type="text" /></div>
+    <div class="field"><label>Saldo Saat Ini (Rp)</label><input id="edit-saving-balance" type="number" min="0" /></div>
+    <div class="field"><label>Target (Rp)</label><input id="edit-saving-target" type="number" min="0" /></div>
+    <div class="row-between">
+      <button class="btn secondary" onclick="closeModal('modal-saving')">Batal</button>
+      <button class="btn" onclick="saveSaving()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDIT REKENING -->
+<div class="modal-backdrop" id="modal-account">
+  <div class="modal">
+    <h3 id="modal-account-title">Edit Rekening</h3>
+    <input type="hidden" id="edit-acc-id" />
+    <div class="field"><label>Nama Rekening / Dompet</label><input id="edit-acc-name" type="text" /></div>
+    <div class="field"><label>Saldo (Rp)</label><input id="edit-acc-balance" type="number" /></div>
+    <div class="row-between">
+      <button class="btn secondary" onclick="closeModal('modal-account')">Batal</button>
+      <button class="btn" onclick="saveAccount()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_STATE = {
+  theme: 'light',
+  budgetHarian: 0,
+  budgetBulanan: 0,
+  accounts: [
+    { id: 'cash', name: 'Cash / Tunai', balance: 0 },
+    { id: 'seabank', name: 'SeaBank', balance: 0 },
+    { id: 'bca', name: 'BCA', balance: 0 }
+  ],
+  savings: [
+    { id: 'darurat', name: 'Dana Darurat (Paten)', balance: 0, target: 0 },
+    { id: 'tabungan', name: 'Tabungan Utama (Paten)', balance: 0, target: 0 }
+  ],
+  transactions: []
+};
+
+let state = JSON.parse(localStorage.getItem('mj_state_v1') || 'null') || structuredClone(DEFAULT_STATE);
+function persist() { localStorage.setItem('mj_state_v1', JSON.stringify(state)); }
+function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+function applyTheme() { document.documentElement.setAttribute('data-theme', state.theme || 'light'); }
+function toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; persist(); applyTheme(); }
+
+function goTab(tab) {
+  document.querySelectorAll('main section').forEach(s => s.classList.add('hidden'));
+  document.getElementById('tab-' + tab).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn, .mobile-nav button').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('onclick')?.includes(`'${tab}'`));
+  });
+  render();
+}
+
+function parseQuick(text) {
+  const clean = text.trim().toLowerCase();
+  const m = clean.match(/(\d+(?:[.,]\d+)?)\s*(rb|k|jt|juta)?/);
+  if (!m) return null;
+  let num = parseFloat(m[1].replace(',', '.'));
+  const unit = m[2];
+  if (unit === 'rb' || unit === 'k') num *= 1000;
+  else if (unit === 'jt' || unit === 'juta') num *= 1000000;
+  const amount = Math.round(num);
+  const isIncome = /(gaji|bonus|masuk|transfer masuk|dapet|dapat)/.test(clean);
+  const title = text.replace(m[0], '').trim() || (isIncome ? 'Pemasukan' : 'Pengeluaran');
+  return { title: title.charAt(0).toUpperCase() + title.slice(1), amount, type: isIncome ? 'in' : 'out' };
+}
+
+function fillQuick(txt) {
+  document.getElementById('quick-input').value = txt;
+  handleQuickAdd();
+}
+
+function handleQuickAdd() {
+  const inp = document.getElementById('quick-input');
+  const parsed = parseQuick(inp.value);
+  if (!parsed) return alert('Contoh format: "kopi 18rb" atau "gaji 3,5jt"');
+  const today = new Date().toISOString().slice(0, 10);
+  state.transactions.unshift({
+    id: Date.now().toString(),
+    title: parsed.title,
+    amount: parsed.amount,
+    type: parsed.type,
+    date: today,
+    accountId: state.accounts[0]?.id || 'cash'
+  });
+  if (state.accounts[0]) {
+    state.accounts[0].balance += parsed.type === 'in' ? parsed.amount : -parsed.amount;
+  }
+  inp.value = '';
+  persist();
+  render();
+}
+
+function deleteTx(id) {
+  const tx = state.transactions.find(t => t.id === id);
+  if (!tx) return;
+  const acc = state.accounts.find(a => a.id === tx.accountId);
+  if (acc) acc.balance += tx.type === 'in' ? -tx.amount : tx.amount;
+  state.transactions = state.transactions.filter(t => t.id !== id);
+  persist();
+  render();
+}
+
+function saveBudget() {
+  state.budgetHarian = Number(document.getElementById('input-budget-harian').value) || 0;
+  state.budgetBulanan = Number(document.getElementById('input-budget-bulanan').value) || 0;
+  persist();
+  render();
+  alert('Budget disimpan.');
+}
+
+function openAddSaving() {
+  document.getElementById('modal-saving-title').textContent = 'Tambah Dana Paten / Tabungan';
+  document.getElementById('edit-saving-id').value = '';
+  document.getElementById('edit-saving-name').value = '';
+  document.getElementById('edit-saving-balance').value = 0;
+  document.getElementById('edit-saving-target').value = 0;
+  document.getElementById('modal-saving').classList.add('open');
+}
+function openEditSaving(id) {
+  const s = state.savings.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('modal-saving-title').textContent = 'Edit Dana Paten';
+  document.getElementById('edit-saving-id').value = s.id;
+  document.getElementById('edit-saving-name').value = s.name;
+  document.getElementById('edit-saving-balance').value = s.balance;
+  document.getElementById('edit-saving-target').value = s.target;
+  document.getElementById('modal-saving').classList.add('open');
+}
+function saveSaving() {
+  const id = document.getElementById('edit-saving-id').value;
+  const name = document.getElementById('edit-saving-name').value.trim() || 'Tabungan';
+  const balance = Number(document.getElementById('edit-saving-balance').value) || 0;
+  const target = Number(document.getElementById('edit-saving-target').value) || 0;
+  if (id) {
+    const s = state.savings.find(x => x.id === id);
+    if (s) { s.name = name; s.balance = balance; s.target = target; }
+  } else {
+    state.savings.push({ id: Date.now().toString(), name, balance, target });
+  }
+  closeModal('modal-saving');
+  persist();
+  render();
+}
+
+function openAddAccount() {
+  document.getElementById('modal-account-title').textContent = 'Tambah Rekening';
+  document.getElementById('edit-acc-id').value = '';
+  document.getElementById('edit-acc-name').value = '';
+  document.getElementById('edit-acc-balance').value = 0;
+  document.getElementById('modal-account').classList.add('open');
+}
+function openEditAccount(id) {
+  const a = state.accounts.find(x => x.id === id);
+  if (!a) return;
+  document.getElementById('modal-account-title').textContent = 'Edit Rekening';
+  document.getElementById('edit-acc-id').value = a.id;
+  document.getElementById('edit-acc-name').value = a.name;
+  document.getElementById('edit-acc-balance').value = a.balance;
+  document.getElementById('modal-account').classList.add('open');
+}
+function saveAccount() {
+  const id = document.getElementById('edit-acc-id').value;
+  const name = document.getElementById('edit-acc-name').value.trim() || 'Rekening';
+  const balance = Number(document.getElementById('edit-acc-balance').value) || 0;
+  if (id) {
+    const a = state.accounts.find(x => x.id === id);
+    if (a) { a.name = name; a.balance = balance; }
+  } else {
+    state.accounts.push({ id: Date.now().toString(), name, balance });
+  }
+  closeModal('modal-account');
+  persist();
+  render();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function exportCSV() {
+  const rows = [['Tanggal','Judul','Tipe','Nominal']].concat(
+    state.transactions.map(t => [t.date, t.title, t.type, t.amount])
+  );
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'money-journal.csv';
+  a.click();
+}
+function exportJSON() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+  a.download = 'money-journal-backup.json';
+  a.click();
+}
+function resetAll() {
+  if (!confirm('Reset semua data ke Rp 0?')) return;
+  state = structuredClone(DEFAULT_STATE);
+  persist();
+  render();
+}
+
+function render() {
+  const accTotal = state.accounts.reduce((s, a) => s + Number(a.balance || 0), 0);
+  const savTotal = state.savings.reduce((s, x) => s + Number(x.balance || 0), 0);
+  document.getElementById('home-total-saldo').textContent = rp(accTotal + savTotal);
+  document.getElementById('home-breakdown').textContent = `Harian: ${rp(accTotal)} • Dana Paten: ${rp(savTotal)}`;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const spentToday = state.transactions.filter(t => t.date === today && t.type === 'out').reduce((s, t) => s + t.amount, 0);
+  const bH = state.budgetHarian || 0;
+  const sisa = bH - spentToday;
+  const pct = bH > 0 ? Math.min(100, Math.round((spentToday / bH) * 100)) : 0;
+  document.getElementById('home-budget-sisa').textContent = `${rp(sisa)} / ${rp(bH)}`;
+  document.getElementById('home-budget-pct').textContent = pct + '%';
+  const bar = document.getElementById('home-budget-bar');
+  bar.style.width = pct + '%';
+  bar.classList.toggle('danger', pct >= 90);
+
+  document.getElementById('input-budget-harian').value = state.budgetHarian;
+  document.getElementById('input-budget-bulanan').value = state.budgetBulanan;
+
+  const renderTx = (list, targetId) => {
+    const el = document.getElementById(targetId);
+    if (!list.length) { el.innerHTML = '<div class="tx-meta">Belum ada transaksi.</div>'; return; }
+    el.innerHTML = list.map(t => `
+      <div class="tx-row">
+        <div>
+          <div class="tx-title">${t.title}</div>
+          <div class="tx-meta">${t.date}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="${t.type==='in'?'amt-in':'amt-out'}">${t.type==='in'?'+':'-'} ${rp(t.amount)}</span>
+          <button class="btn secondary btn-sm" onclick="deleteTx('${t.id}')">×</button>
+        </div>
+      </div>
+    `).join('');
+  };
+  renderTx(state.transactions.slice(0, 5), 'home-tx-list');
+  renderTx(state.transactions, 'all-tx-list');
+
+  document.getElementById('saving-list').innerHTML = state.savings.map(s => {
+    const p = s.target > 0 ? Math.min(100, Math.round((s.balance / s.target) * 100)) : 0;
+    return `
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <div class="tx-title">🔒 ${s.name}</div>
+            <div class="sub-num" style="margin-top:4px;">${rp(s.balance)} <span class="tx-meta">/ ${rp(s.target)}</span></div>
+          </div>
+          <button class="btn secondary btn-sm" onclick="openEditSaving('${s.id}')">✎ Edit</button>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${p}%"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('account-list').innerHTML = state.accounts.map(a => `
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <div class="tx-title">${a.name}</div>
+          <div class="sub-num" style="margin-top:4px;">${rp(a.balance)}</div>
+        </div>
+        <button class="btn secondary btn-sm" onclick="openEditAccount('${a.id}')">✎ Edit</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+applyTheme();
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
